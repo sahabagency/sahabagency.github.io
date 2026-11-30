@@ -47,6 +47,7 @@ for name in files:
         html=html.replace("const NAV=[","const NAV=[['workforce','✦','AI Workforce'],",1)
         assert "page==='automationhub'?hubPage():" in html
         html=html.replace("page==='automationhub'?hubPage():","page==='workforce'?wfPage():page==='automationhub'?hubPage():",1)
+        html=html.replace("الطلبات والمخرجات والموافقات</h2>", "الطلبات والمخرجات والموافقات</h2><p><a class=\"subbtn\" href=\"/wp-admin/admin.php?page=sahab-requests\">طلبات العملاء والتجارب</a></p>",1)
         # Validate the generated inline application in CI as well as PHP.
         (root/"dist").mkdir(exist_ok=True)
         inline=re.findall(r"<script>(.*?)</script>",html,re.S)
@@ -58,10 +59,11 @@ php="""<?php
 /**
  * Plugin Name: Sahab Command Center
  * Description: Private administrator-only Command Center served on the same WordPress origin.
- * Version: 1.4.0
+ * Version: 1.5.0
  * Requires PHP: 7.4
  */
 defined('ABSPATH') || exit;
+require_once __DIR__ . '/sahab-intake.php';
 add_action('template_redirect', function () {
     $request = wp_parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
     $base = rtrim(wp_parse_url(home_url('/command-center/'), PHP_URL_PATH), '/') . '/';
@@ -158,9 +160,9 @@ Rollback: deactivate this plugin. Existing private WordPress gateway remains. Do
 out=root/"dist"
 out.mkdir(exist_ok=True)
 with zipfile.ZipFile(out/"sahab-command-center.zip","w",zipfile.ZIP_DEFLATED) as z:
-    for name,data in [("sahab-command-center.php",php),("assets.php",assets_php),("README.txt",readme)]:
+    for name,data in [("sahab-command-center.php",php),("assets.php",assets_php),("README.txt",readme),("sahab-intake.php",(root/"deploy"/"sahab-intake.php").read_text(encoding="utf-8"))]:
         z.writestr("sahab-command-center/"+name,data)
 with zipfile.ZipFile(out/"sahab-command-center.zip") as z:
     assert z.testzip() is None
-    assert set(z.namelist())=={"sahab-command-center/sahab-command-center.php","sahab-command-center/assets.php","sahab-command-center/README.txt"}
+    assert set(z.namelist())=={"sahab-command-center/sahab-command-center.php","sahab-command-center/assets.php","sahab-command-center/README.txt","sahab-command-center/sahab-intake.php"}
 print(out/"sahab-command-center.zip")
