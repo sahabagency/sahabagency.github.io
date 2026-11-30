@@ -189,7 +189,24 @@ def create_app(config=None):
     def guest(token):
         t=get_ticket(token)
         states={"preparing":"قيد التحضير / Hazırlanıyor","ready":"طلبك جاهز / Siparişiniz hazır","collected":"تم التسليم / Teslim edildi"}
-        return page("متابعة الطلب",'<section><small>طلب / Sipariş {{t.label}}</small><h1 class="status">{{state}}</h1><p>حدّث الصفحة لمتابعة الحالة. Durumu görmek için sayfayı yenileyin.</p><a href="{{url_for(\'guest\',token=token)}}">تحديث / Yenile</a></section>',t=t,state=states[t.status],token=token)
+        return page("متابعة الطلب",'<section><small>طلب / Sipariş {{t.label}}</small><h1 class="status" id="order-state" data-state="{{t.status}}" aria-live="polite">{{state}}</h1><p id="connection">تتحدث الحالة تلقائيًا أثناء فتح الصفحة. Sayfa açıkken durum otomatik güncellenir.</p><button id="enable-sound" type="button">تفعيل صوت الجاهزية / Sesi aç</button><p>لا نضمن التنبيه في الخلفية أو على الشاشة المقفلة.</p><a href="{{url_for(\'guest\',token=token)}}">تحديث / Yenile</a></section><script src="/guest.js" defer></script>',t=t,state=states[t.status],token=token)
+    @app.get("/api/status/<token>")
+    def guest_status(token):
+        t=get_ticket(token)
+        return jsonify(status=t.status)
+    @app.get("/guest.js")
+    def guest_js():
+        return app.response_class("""(() => {
+ const heading=document.getElementById('order-state'), connection=document.getElementById('connection'), sound=document.getElementById('enable-sound');
+ if(!heading||!connection||!sound)return;
+ const labels={preparing:'قيد التحضير / Hazırlanıyor',ready:'طلبك جاهز / Siparişiniz hazır',collected:'تم التسليم / Teslim edildi'};
+ const path=location.pathname.replace(/^\\/track\\//,'/api/status/');
+ let last=heading.dataset.state, audio=null, busy=false;
+ sound.addEventListener('click',async()=>{try{audio=new(window.AudioContext||window.webkitAudioContext)();await audio.resume();sound.textContent='الصوت مفعّل / Ses açık';sound.disabled=true;}catch{sound.textContent='الصوت غير متاح / Ses kullanılamıyor';}});
+ function beep(){if(!audio||audio.state!=='running')return;const o=audio.createOscillator(), g=audio.createGain();o.frequency.value=660;g.gain.setValueAtTime(.12,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.5);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.55);}
+ async function check(){if(busy||document.hidden)return;busy=true;try{const r=await fetch(path,{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error();const v=await r.json();if(!Object.hasOwn(labels,v.status))throw Error();heading.textContent=labels[v.status];connection.textContent='متصل / Bağlı';if(last!=='ready'&&v.status==='ready')beep();last=v.status;}catch{connection.textContent='تعذر التحديث؛ حاول مجددًا / Bağlantı hatası';}finally{busy=false;}}
+ setInterval(check,4000);document.addEventListener('visibilitychange',check);check();
+})();""",mimetype="application/javascript")
     @app.get("/health")
     def health():
         try:db.session.execute(db.text("SELECT 1"));return jsonify(status="ok")
