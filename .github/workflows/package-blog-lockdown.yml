@@ -1,0 +1,27 @@
+name: Package Blog Lockdown
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'deploy/sahab-blog-lockdown.php'
+      - '.github/workflows/package-blog-lockdown.yml'
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and package
+        run: |
+          php -l deploy/sahab-blog-lockdown.php
+          mkdir -p dist/sahab-blog-lockdown
+          cp deploy/sahab-blog-lockdown.php dist/sahab-blog-lockdown/
+          cd dist
+          zip -r sahab-blog-lockdown.zip sahab-blog-lockdown
+          unzip -t sahab-blog-lockdown.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sahab-blog-lockdown-installation
+          path: dist/sahab-blog-lockdown.zip
+          retention-days: 7
