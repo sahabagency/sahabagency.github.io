@@ -5,6 +5,7 @@ on:
     paths:
       - 'deploy/build-wordpress-command-center.py'
       - 'deploy/center-migration.js'
+      - 'deploy/center-workforce.js'
       - '.github/workflows/package-wordpress-center.yml'
 permissions:
   contents: read
