@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Sahab Blog Lockdown
- * Description: Disable publication of blog posts, temporarily hide blog posts from public view, and move confirmed spam from the historical campaign to recoverable trash.
- * Version: 1.0.0
+ * Description: Disable blog publication and permanently purge blog posts only, including trash.
+ * Version: 1.1.0
  */
 defined('ABSPATH') || exit;
 function sahab_blog_locked_status($data,$postarr){
@@ -37,46 +37,58 @@ add_filter('rest_pre_dispatch',function($result,$server,$req){
 add_filter('wp_sitemaps_post_types',function($types){unset($types['post']);return $types;});
 add_filter('wpseo_sitemap_exclude_post_type',function($exclude,$type){return $type==='post'?true:$exclude;},10,2);
 add_filter('rank_math/sitemap/exclude_post_type',function($exclude,$type){return $type==='post'?true:$exclude;},10,2);
-function sahab_blog_spam_match($title,$slug){
- return (bool)preg_match('~casino|cassino|casin[oò]?|kasyn|kasino|казино|ставк|ставок|букмек|slot|1xbet|1win|betify|vavada|interwetten|chicken[ -]road|gambling|sportsbet|sports betting|poker|카지노|apuest|sportwetten|azart|igrovye|betting|казин|การพนัน|博彩|betfair|pin[ .-]up|mostbet|bookmaker|plinko|crazy[ -]time|sweet[ -]bonanza|fortune[ -]tiger|monopoly[ -]live|evolution[ -]gaming|bgaming|aviator|big[ -]bass|fishing[ -]frenzy|gates[ -]of[ -]olympus|[a-z0-9]+bet\\b|bet[0-9]+|bahis|sázení|zakład|scommess|apost|flinko|플링코|onlyfans|glücksspiel|parimatch|париматч|jackpot|\\bRTP\\b|บาคาร่า|бонус~iu',$title.' '.$slug);
+
+// Owner explicitly requested permanent deletion of ALL blog posts. Never target pages,
+// products, orders, media attachments, custom post types, or users.
+add_filter('wp_insert_post_empty_content',function($empty,$postarr){
+ if(($postarr['post_type']??'')==='post' && empty($postarr['ID']))return true;
+ return $empty;
+},PHP_INT_MAX,2);
+function sahab_blog_purge_schedule(){
+ if(get_option('sahab_blog_purge_complete_v11')!=='1'&&!wp_next_scheduled('sahab_blog_purge_batch_v11'))wp_schedule_single_event(time()+30,'sahab_blog_purge_batch_v11');
 }
-function sahab_blog_schedule(){
- if(!wp_next_scheduled('sahab_blog_cleanup_batch'))wp_schedule_single_event(time()+60,'sahab_blog_cleanup_batch');
-}
-function sahab_blog_cleanup(){
- if(get_option('sahab_blog_cleanup_complete')==='1')return;
- if(get_transient('sahab_blog_cleanup_lock')){sahab_blog_schedule();return;}
- set_transient('sahab_blog_cleanup_lock',1,5*MINUTE_IN_SECONDS);
+function sahab_blog_purge(){
  global $wpdb;
- $cursor=(int)get_option('sahab_blog_cleanup_cursor',0);
- // Only historical posts from the identified old administrator and campaign period.
- $rows=$wpdb->get_results($wpdb->prepare("SELECT ID,post_title,post_name FROM {$wpdb->posts} WHERE post_type='post' AND post_author=2 AND post_date >= %s AND post_date < %s AND post_status IN ('publish','future','draft','pending','private') AND ID > %d ORDER BY ID ASC LIMIT 50",'2025-07-01 00:00:00','2025-11-09 00:00:00',$cursor));
- $removed=0;$review=0;$processed=0;$start=microtime(true);
- foreach($rows as $row){
-  if(microtime(true)-$start>15)break;
-  if(sahab_blog_spam_match($row->post_title,$row->post_name)){
-   // Do not permanently delete. Respect hosts configured with trash retention disabled.
-   if(!defined('EMPTY_TRASH_DAYS')||EMPTY_TRASH_DAYS<=0){wp_update_post(['ID'=>$row->ID,'post_status'=>'draft']);$review++;}
-   elseif(wp_trash_post($row->ID))$removed++;
-   else {wp_update_post(['ID'=>$row->ID,'post_status'=>'draft']);$review++;}
-  }else{wp_update_post(['ID'=>$row->ID,'post_status'=>'draft']);$review++;}
-  $cursor=(int)$row->ID;$processed++;
+ if(get_option('sahab_blog_purge_complete_v11')==='1')return;
+ // Atomic option acquisition prevents overlapping deletion jobs.
+ $lock='sahab_blog_purge_lock_v11';
+ if(!add_option($lock,time(),'','no')){
+  if((int)get_option($lock)>time()-300){sahab_blog_purge_schedule();return;}
+  delete_option($lock);
+  if(!add_option($lock,time(),'','no')){sahab_blog_purge_schedule();return;}
  }
- update_option('sahab_blog_cleanup_cursor',$cursor,false);
- update_option('sahab_blog_cleanup_trashed',(int)get_option('sahab_blog_cleanup_trashed',0)+$removed,false);
- update_option('sahab_blog_cleanup_review',(int)get_option('sahab_blog_cleanup_review',0)+$review,false);
- if(count($rows)<50&&$processed===count($rows))update_option('sahab_blog_cleanup_complete','1',false);
- delete_transient('sahab_blog_cleanup_lock');
- if(get_option('sahab_blog_cleanup_complete')!=='1')sahab_blog_schedule();
+ try{
+  $ids=$wpdb->get_col("SELECT ID FROM {$wpdb->posts} WHERE post_type='post' ORDER BY ID ASC LIMIT 100");
+  $count=0;$started=microtime(true);
+  foreach($ids as $id){
+   if(microtime(true)-$started>12)break;
+   $post=get_post((int)$id);
+   if(!$post||$post->post_type!=='post')continue;
+   if(wp_delete_post($post->ID,true))$count++;
+  }
+  update_option('sahab_blog_purge_deleted_v11',(int)get_option('sahab_blog_purge_deleted_v11',0)+$count,false);
+  $remaining=$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type='post'");
+  if($remaining!==null){
+   update_option('sahab_blog_purge_remaining_v11',(int)$remaining,false);
+   if((int)$remaining===0)update_option('sahab_blog_purge_complete_v11','1',false);
+  }
+ }finally{delete_option($lock);}
+ sahab_blog_purge_schedule();
 }
-add_action('sahab_blog_cleanup_batch','sahab_blog_cleanup');
-register_activation_hook(__FILE__,function(){sahab_blog_cleanup();sahab_blog_schedule();});
-register_deactivation_hook(__FILE__,function(){wp_clear_scheduled_hook('sahab_blog_cleanup_batch');delete_transient('sahab_blog_cleanup_lock');});
-add_action('init',function(){if(get_option('sahab_blog_cleanup_complete')!=='1')sahab_blog_schedule();});
+add_action('sahab_blog_purge_batch_v11','sahab_blog_purge');
+function sahab_blog_purge_boot(){
+ wp_clear_scheduled_hook('sahab_blog_cleanup_batch');
+ if(get_option('sahab_blog_purge_complete_v11')!=='1')sahab_blog_purge_schedule();
+}
+register_activation_hook(__FILE__,function(){sahab_blog_purge_boot();sahab_blog_purge();});
+register_deactivation_hook(__FILE__,function(){wp_clear_scheduled_hook('sahab_blog_purge_batch_v11');delete_option('sahab_blog_purge_lock_v11');});
+add_action('init','sahab_blog_purge_boot');
 add_action('admin_menu',function(){
  add_management_page('Sahab Blog Security','Sahab Blog Security','manage_options','sahab-blog-security',function(){
   if(!current_user_can('manage_options'))wp_die('Forbidden');
-  if(isset($_POST['sahab_cleanup_now'])){check_admin_referer('sahab_cleanup_now');sahab_blog_cleanup();}
-  echo '<div class="wrap"><h1>Sahab Blog Security</h1><p>Blog publication is blocked for all normal WordPress publishing channels. Public blog views are hidden until review. Pages and products are not targeted.</p><p>Confirmed spam moved to trash: '.esc_html((string)get_option('sahab_blog_cleanup_trashed',0)).'</p><p>Uncertain or non-trashable records moved to draft for review: '.esc_html((string)get_option('sahab_blog_cleanup_review',0)).'</p><p>Historical scan: '.(get_option('sahab_blog_cleanup_complete')==='1'?'Complete':'In progress').'</p><form method="post">'.wp_nonce_field('sahab_cleanup_now','_wpnonce',true,false).'<button name="sahab_cleanup_now" value="1" class="button">Process next batch</button></form><p>Administrators who can disable plugins can bypass this protection. Rotate credentials and review server access separately.</p></div>';
+  if(isset($_POST['sahab_cleanup_now'])){check_admin_referer('sahab_cleanup_now');sahab_blog_purge();}
+  global $wpdb;
+  $remaining=$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type='post'");
+  echo '<div class="wrap"><h1>Sahab Blog Security</h1><p>Blog publication and new blog creation blocked. All blog posts, including trash, are targeted for permanent deletion; pages, products, orders, media and user accounts are excluded.</p><p>Deleted by this version: '.esc_html((string)get_option('sahab_blog_purge_deleted_v11',0)).'</p><p>Remaining blog posts: '.esc_html($remaining===null?'Unknown':(string)$remaining).'</p><p>Cleanup: '.($remaining!==null&&(int)$remaining===0?'Complete':'In progress').'</p><form method="post">'.wp_nonce_field('sahab_cleanup_now','_wpnonce',true,false).'<button name="sahab_cleanup_now" value="1" class="button">Process next batch</button></form><p>Administrators who can disable plugins or access the database directly can bypass this protection.</p></div>';
  });
 });
