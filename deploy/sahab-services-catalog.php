@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Sahab Services Catalog
  * Description: Provision the approved virtual-service catalog as WooCommerce drafts and expose a private readiness checklist.
- * Version: 1.0.0
+ * Version: 1.1.0
  */
 defined('ABSPATH') || exit;
 function sahab_catalog_items(){
@@ -65,4 +65,35 @@ add_action('admin_menu',function(){
   }
   echo '</tbody></table><p>Do not paste secret keys into support messages or source code. Payment gateway settings remain unchanged by this plugin.</p></div>';
  });
+});
+
+/* Private, non-sensitive readiness snapshot for the owner. Never include credentials,
+ * customer/order data, payment URLs or raw gateway settings. No settings are changed. */
+function sahab_services_snapshot(){
+ if(!function_exists('WC')||!function_exists('wc_get_product'))return;
+ try{
+  $g=WC()->payment_gateways()->payment_gateways();$stripe=$g['stripe']??null;
+  $data=['utc'=>gmdate('c'),'currency'=>get_woocommerce_currency(),'coming_soon'=>(string)get_option('woocommerce_coming_soon','unknown'),'stripe_installed'=>(bool)$stripe,'stripe_enabled'=>$stripe?(string)$stripe->enabled:'no','stripe_testmode'=>$stripe?(string)$stripe->get_option('testmode','unknown'):'unknown','products'=>[],'pages'=>[]];
+  foreach(['shop','cart','checkout','myaccount'] as $page){$id=wc_get_page_id($page);$data['pages'][$page]=['id'=>$id,'status'=>$id>0?get_post_status($id):'missing'];}
+  foreach(sahab_catalog_items() as [$key,$title,$price,$desc]){
+   $id=wc_get_product_id_by_sku('sahab-service-'.$key);$p=$id?wc_get_product($id):null;
+   $data['products'][$key]=['id'=>$id,'status'=>$p?$p->get_status():'missing','amount'=>$p?$p->get_regular_price():null,'virtual'=>$p?(bool)$p->is_virtual():false,'expected'=>$price];
+  }
+  $id=(int)get_option('sahab_services_snapshot_page_v1',0);
+  if($id){$old=get_post($id);if(!$old||$old->post_type!=='page'||$old->post_status!=='private'||$old->post_name!=='sahab-private-commerce-readiness')return;}
+  $body='<!-- wp:heading --><h2 class="wp-block-heading">Internal commerce readiness — no customer information</h2><!-- /wp:heading --><!-- wp:paragraph --><p>Read-only snapshot. No payment or store settings changed.</p><!-- /wp:paragraph --><!-- wp:code --><pre class="wp-block-code"><code>'.esc_html(wp_json_encode($data,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)).'</code></pre><!-- /wp:code -->';
+  $payload=['post_type'=>'page','post_status'=>'private','post_title'=>'Sahab Commerce Readiness — Internal','post_name'=>'sahab-private-commerce-readiness','post_content'=>$body,'comment_status'=>'closed','ping_status'=>'closed'];
+  if($id)$payload['ID']=$id;
+  $saved=wp_insert_post($payload,true);
+  if(!is_wp_error($saved)&&$saved)update_option('sahab_services_snapshot_page_v1',(int)$saved,false);
+ }catch(Throwable $e){/* Fail closed; do not log gateway data. */}
+}
+register_activation_hook(__FILE__,'sahab_services_snapshot');
+add_action('admin_init',function(){
+ if(!current_user_can('manage_options')||get_transient('sahab_services_snapshot_throttle'))return;
+ set_transient('sahab_services_snapshot_throttle',1,300);
+ sahab_services_snapshot();
+});
+add_action('template_redirect',function(){
+ if(is_page((int)get_option('sahab_services_snapshot_page_v1',0))&&get_option('sahab_services_snapshot_page_v1',0)&&!current_user_can('manage_options')){status_header(404);nocache_headers();wp_die('Not found','',['response'=>404]);}
 });
