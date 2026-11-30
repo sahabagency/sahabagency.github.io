@@ -16,13 +16,19 @@ for name in files:
         html=html.replace("https://sahabagency.github.io</code>","https://sahab.agency</code>")
         assert "function hubPage()" in html, "Automation Hub missing"
         assert "sahab-command-center-v1" in html, "Vault compatibility missing"
+        # Authenticated backup import is a full restore, preserving IDs, relations and metadata.
+        start=html.index("async function importVault(file){")
+        end=html.index("\nfunction merge(items){",start)
+        html=html[:start]+"async function importVault(file){\n const incoming=JSON.parse(await file.text());\n if(incoming.v===1&&incoming.salt&&incoming.iv){\n  const p=prompt('أدخل كلمة مرور النسخة المستوردة:');if(!p)return;\n  const old=db,password=passphrase,stamp=JSON.stringify(db);\n  const restored=await decodeVault(incoming,p);\n  if(!restored||!Array.isArray(restored.records)||!restored.records.every(x=>x&&typeof x.id==='string'&&typeof x.title==='string'&&TYPES[x.type]))throw Error('نسخة خزنة غير صالحة');\n  if(!confirm('استعادة كاملة لـ '+restored.records.length+' سجلًا بكل روابطها وبياناتها؟ سيتم حفظ نسخة مشفرة من الخزنة الحالية محليًا ثم استبدالها بالنسخة المستوردة.'))return;\n  await saveQueue;\n  const next=JSON.stringify(await encodeVault(restored,password));\n  if(old!==db||password!==passphrase||stamp!==JSON.stringify(db))throw Error('تغيرت الخزنة أثناء الاستعادة. أعد المحاولة.');\n  const previous=localStorage.getItem(KEY);\n  if(previous)localStorage.setItem(KEY+'-previous-encrypted',previous);\n  localStorage.setItem(KEY,next);\n  runtime.lock();googleToken='';googleEmail='';googleClient=null;driveResults=[];\n  localStorage.removeItem('center-last-sync-v1');\n  db=restored;draw();toast('تمت استعادة الخزنة كاملة مع المعرفات والروابط');\n  return;\n }\n if(!Array.isArray(incoming.records))throw Error('ملف غير مدعوم');\n if(!confirm('سيتم دمج '+incoming.records.length+' سجلًا. متابعة؟'))return;\n merge(incoming.records);await save();draw();toast('اكتمل دمج السجلات');\n}"+html[end:]
+        html=html.replace("https://sahabagency.github.io إلى Authorized JavaScript origins","https://sahab.agency إلى Authorized JavaScript origins")
+        html=html.replace("يُدمج ملف البداية أو تُستعاد نسخة الاحتياط","ملف الخزنة المشفر يستعيد جميع البيانات؛ ملفات الجرد تُدمج")
         data=html.encode("utf-8")
     payload[name]=base64.b64encode(data).decode("ascii")
 php="""<?php
 /**
  * Plugin Name: Sahab Command Center
  * Description: Private administrator-only Command Center served on the same WordPress origin.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Requires PHP: 7.4
  */
 defined('ABSPATH') || exit;
