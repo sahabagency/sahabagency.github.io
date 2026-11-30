@@ -28,6 +28,7 @@ add_action('pre_get_posts',function($q){
   $types=get_post_types(['exclude_from_search'=>false],'names');unset($types['post']);if($types)$q->set('post_type',array_values($types));else $q->set('post__in',[0]);
  }
 },PHP_INT_MAX);
+add_action('template_redirect',function(){if(is_singular('post')||is_home()||is_category()||is_tag()||is_author()){nocache_headers();status_header(404);wp_die('Blog temporarily unavailable.','',['response'=>404]);}},-99);
 add_filter('rest_post_query',function($args){if(!current_user_can('manage_options'))$args['post__in']=[0];return $args;},PHP_INT_MAX);
 add_filter('rest_pre_dispatch',function($result,$server,$req){
  if(!current_user_can('manage_options')&&preg_match('~^/wp/v2/posts(?:/|$)~',$req->get_route()))return new WP_Error('sahab_blog_locked','Blog is temporarily unavailable.',['status'=>404]);
