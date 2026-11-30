@@ -27,13 +27,31 @@ for name in files:
         anchor="header('إعدادات الخزنة','الخصوصية، نقل البيانات بين الأجهزة، والنسخ الاحتياطي.')+"
         assert anchor in html and "function wpVaultPanel()" in html
         html=html.replace(anchor,anchor+"wpVaultPanel()+",1)
+        migration=(root/"deploy"/"center-migration.js").read_text(encoding="utf-8")
+        marker="function settings(){return header("
+        assert marker in html
+        html=html.replace(marker,migration+"\n"+marker,1)
+        html=html.replace('wpVaultPanel()+','wpVaultPanel()+migPanel()+',1)
+        html=html.replace("function drivePage(){","function drivePage(){",1)
+        anchor="return header('ملفات Google Drive','بحث حي داخل ملفات حسابك بعد ربط Google، بما فيها الملفات غير المسجلة مسبقًا في مركز القيادة.')"
+        assert anchor in html
+        html=html.replace(anchor,anchor+"+migDrivePanel()",1)
+        anchor="function portfolioControl(){"
+        assert anchor in html
+        html=html.replace("+runtime.panel()+'<section class=\"panel\"><h2>مشاريعك داخل المركز", "+migPanel()+runtime.panel()+'<section class=\"panel\"><h2>مشاريعك داخل المركز",1)
+        assert "+migPanel()+runtime.panel()" in html
+        # Validate the generated inline application in CI as well as PHP.
+        (root/"dist").mkdir(exist_ok=True)
+        inline=re.findall(r"<script>(.*?)</script>",html,re.S)
+        assert len(inline)==1
+        (root/"dist"/"center-inline.js").write_text(inline[0],encoding="utf-8")
         data=html.encode("utf-8")
     payload[name]=base64.b64encode(data).decode("ascii")
 php="""<?php
 /**
  * Plugin Name: Sahab Command Center
  * Description: Private administrator-only Command Center served on the same WordPress origin.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Requires PHP: 7.4
  */
 defined('ABSPATH') || exit;
