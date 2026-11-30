@@ -1,0 +1,27 @@
+name: Package Services Catalog
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'deploy/sahab-services-catalog.php'
+      - '.github/workflows/package-services-catalog.yml'
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and package
+        run: |
+          php -l deploy/sahab-services-catalog.php
+          mkdir -p dist/sahab-services-catalog
+          cp deploy/sahab-services-catalog.php dist/sahab-services-catalog/
+          cd dist
+          zip -r sahab-services-catalog.zip sahab-services-catalog
+          unzip -t sahab-services-catalog.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sahab-services-catalog-installation
+          path: dist/sahab-services-catalog.zip
+          retention-days: 7
