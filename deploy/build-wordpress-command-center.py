@@ -40,6 +40,13 @@ for name in files:
         assert anchor in html
         html=html.replace("+runtime.panel()+'<section class=\"panel\"><h2>مشاريعك داخل المركز", "+migPanel()+runtime.panel()+'<section class=\"panel\"><h2>مشاريعك داخل المركز",1)
         assert "+migPanel()+runtime.panel()" in html
+        workforce=(root/"deploy"/"center-workforce.js").read_text(encoding="utf-8")
+        marker="function settings(){return header("
+        assert marker in html and "const NAV=[" in html
+        html=html.replace(marker,workforce+"\n"+marker,1)
+        html=html.replace("const NAV=[","const NAV=[['workforce','✦','AI Workforce'],",1)
+        assert "page==='automationhub'?hubPage():" in html
+        html=html.replace("page==='automationhub'?hubPage():","page==='workforce'?wfPage():page==='automationhub'?hubPage():",1)
         # Validate the generated inline application in CI as well as PHP.
         (root/"dist").mkdir(exist_ok=True)
         inline=re.findall(r"<script>(.*?)</script>",html,re.S)
@@ -51,7 +58,7 @@ php="""<?php
 /**
  * Plugin Name: Sahab Command Center
  * Description: Private administrator-only Command Center served on the same WordPress origin.
- * Version: 1.3.0
+ * Version: 1.4.0
  * Requires PHP: 7.4
  */
 defined('ABSPATH') || exit;
