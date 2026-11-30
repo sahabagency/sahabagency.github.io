@@ -1,5 +1,5 @@
 import os, hashlib, secrets, hmac, io
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from functools import wraps
 from flask import Flask, request, session, redirect, url_for, abort, jsonify, render_template_string, send_file, g
 from flask_sqlalchemy import SQLAlchemy
@@ -99,7 +99,7 @@ def create_app(config=None):
     @app.get("/")
     def home():
         if g.user:return redirect(url_for("admin" if g.user.role=="platform_admin" else "dashboard"))
-        return page("نداء سحاب",'<section><h1>نداء سحاب · Sahab Nida</h1><p>نظام تجريبي لإدارة انتظار الطلبات في المطاعم. يصدر الكاشير رابط متابعة خاصًا للضيف، ويحدّث المطبخ الجاهزية، ويتابع الضيف الطلب على هاتفه.</p><p>التجربة بإدارة سحاب فقط. لا توجد اشتراكات مدفوعة أو إشعارات في الخلفية حتى الآن.</p><a href="/login">دخول فريق المطعم / Restoran girişi</a></section><section><h2>الأسئلة الشائعة</h2><p><strong>هل يحتاج الضيف تطبيقًا؟</strong> لا، صفحة متابعة في المتصفح.</p><p><strong>هل يصل التنبيه والشاشة مغلقة؟</strong> لا نضمن ذلك؛ يجب فتح صفحة المتابعة وتحديثها.</p><p><strong>هل يدعم الفروع؟</strong> حساب مستقل لكل مطعم في هذه النسخة؛ إدارة الفروع الموحدة مؤجلة.</p><p><strong>هل يوجد دفع؟</strong> هذه نسخة تجريبية غير مدفوعة.</p></section>')
+        return page("نداء سحاب",'<section><h1>نداء سحاب · Sahab Nida</h1><p>نظام تجريبي لإدارة انتظار الطلبات في المطاعم. يصدر الكاشير رابط متابعة خاصًا للضيف، ويحدّث المطبخ الجاهزية، ويتابع الضيف الطلب على هاتفه.</p><p>التجربة بإدارة سحاب فقط. لا توجد اشتراكات مدفوعة أو إشعارات في الخلفية حتى الآن.</p><a href="/login">دخول فريق المطعم / Restoran girişi</a></section><section><h2>الأسئلة الشائعة</h2><p><strong>هل يحتاج الضيف تطبيقًا؟</strong> لا، صفحة متابعة في المتصفح.</p><p><strong>هل يصل التنبيه والشاشة مغلقة؟</strong> لا نضمن ذلك؛ تتحدث الصفحة تلقائيًا أثناء فتحها، والصوت يتطلب موافقة الضيف.</p><p><strong>هل يدعم الفروع؟</strong> حساب مستقل لكل مطعم في هذه النسخة؛ إدارة الفروع الموحدة مؤجلة.</p><p><strong>هل يوجد دفع؟</strong> هذه نسخة تجريبية غير مدفوعة.</p></section>')
     @app.route("/login",methods=["GET","POST"])
     def login():
         err=""
@@ -119,7 +119,7 @@ def create_app(config=None):
     @roles("platform_admin")
     def admin():
         tenants=Tenant.query.order_by(Tenant.id.desc()).limit(100).all()
-        return page("إدارة سحاب",'<section><h1>إدارة سحاب — المطاعم</h1><p>إنشاء مطعم تجريبي وحساب مسؤول له. لا اشتراكات مدفوعة.</p><form method="post" action="/admin/tenants"><input type="hidden" name="csrf" value="{{ csrf() }}"><label>اسم المطعم<input name="name" maxlength="160" required></label><label>بريد المسؤول<input type="email" name="email" required></label><label>كلمة مرور أولية (12+ حرفًا)<input type="password" name="password" minlength="12" required autocomplete="new-password"></label><button>إنشاء مطعم</button></form></section><section><h2>المطاعم</h2>{% for t in tenants %}<p>{{t.name}} — {{ "نشط" if t.enabled else "موقوف" }}</p>{% endfor %}</section>',tenants=tenants)
+        return page("إدارة سحاب",'<section><h1>إدارة سحاب — المطاعم</h1><p>إنشاء مطعم تجريبي وحساب مسؤول له. لا اشتراكات مدفوعة.</p><form method="post" action="/admin/tenants"><input type="hidden" name="csrf" value="{{ csrf() }}"><label>اسم المطعم<input name="name" maxlength="160" required></label><label>بريد المسؤول<input type="email" name="email" required></label><label>كلمة مرور أولية (12+ حرفًا)<input type="password" name="password" minlength="12" required autocomplete="new-password"></label><button>إنشاء مطعم</button></form></section><section><h2>المطاعم</h2>{% for t in tenants %}<div class="ticket"><strong>{{t.name}}</strong><p>{{ "نشط" if t.enabled else "موقوف" }}</p><form method="post" action="/admin/tenants/{{t.id}}/availability"><input type="hidden" name="csrf" value="{{csrf()}}"><input type="hidden" name="enabled" value="{{ "no" if t.enabled else "yes" }}"><button>{{ "إيقاف المطعم" if t.enabled else "استعادة الوصول" }}</button></form></div>{% endfor %}</section>',tenants=tenants)
     def add_user(tenant_id,role):
         email=request.form.get("email","").strip().lower()
         pw=request.form.get("password","")
@@ -134,18 +134,83 @@ def create_app(config=None):
         if not 1<=len(name)<=160:abort(400)
         t=Tenant(name=name);db.session.add(t);db.session.flush()
         add_user(t.id,"owner");db.session.commit();return redirect(url_for("admin"))
+    @app.post("/admin/tenants/<int:tenant_id>/availability")
+    @roles("platform_admin")
+    def tenant_availability(tenant_id):
+        t=db.session.get(Tenant,tenant_id)
+        value=request.form.get("enabled")
+        if not t:abort(404)
+        if value not in ("yes","no"):abort(400)
+        t.enabled=(value=="yes")
+        db.session.commit()
+        return redirect(url_for("admin"))
     @app.get("/dashboard")
     @roles("owner","cashier","kitchen")
     def dashboard():
         tickets=Ticket.query.filter_by(tenant_id=g.user.tenant_id).order_by(Ticket.id.desc()).limit(100).all()
+        midnight=datetime.now(timezone.utc).replace(hour=0,minute=0,second=0,microsecond=0)
+        counts={state:Ticket.query.filter(Ticket.tenant_id==g.user.tenant_id,Ticket.status==state,Ticket.created_at>=midnight).count() for state in ("preparing","ready","collected","cancelled")}
+        staff_members=User.query.filter(User.tenant_id==g.user.tenant_id,User.role.in_(("cashier","kitchen"))).order_by(User.email).limit(200).all() if g.user.role=="owner" else []
         tenant=db.session.get(Tenant,g.user.tenant_id)
-        return page("لوحة المطعم",'<section><h1>{{tenant.name}}</h1><p>طلبات الانتظار / Siparişler — {{g.user.role}}</p>{% if g.user.role in ["owner","cashier"] %}<form method="post" action="/tickets"><input type="hidden" name="csrf" value="{{csrf()}}"><label>رقم الطلب / Sipariş no<input name="label" maxlength="40" required></label><button>إصدار رمز الطلب</button></form>{% endif %}<p><a href="/dashboard">تحديث القائمة / Yenile</a></p></section><section><div class="tickets">{% for t in tickets %}<div class="ticket"><strong>{{t.label}}</strong><p>{{states[t.status]}}</p>{% if t.status=="preparing" and g.user.role in ["owner","kitchen"] %}<form method="post" action="/tickets/{{t.id}}/ready"><input type="hidden" name="csrf" value="{{csrf()}}"><button>جاهز / Hazır</button></form>{% elif t.status=="ready" and g.user.role in ["owner","cashier"] %}<form method="post" action="/tickets/{{t.id}}/collected"><input type="hidden" name="csrf" value="{{csrf()}}"><button>تم التسليم / Teslim</button></form>{% endif %}</div>{% else %}<p>لا توجد طلبات</p>{% endfor %}</div></section>{% if g.user.role=="owner" %}<section><h2>إضافة موظف</h2><form method="post" action="/staff"><input type="hidden" name="csrf" value="{{csrf()}}"><label>البريد<input type="email" name="email" required></label><label>كلمة مرور أولية<input type="password" name="password" minlength="12" required autocomplete="new-password"></label><label>الدور<select name="role"><option value="cashier">كاشير</option><option value="kitchen">مطبخ</option></select></label><button>إضافة</button></form></section>{% endif %}',tickets=tickets,tenant=tenant,states={"preparing":"قيد التحضير / Hazırlanıyor","ready":"جاهز / Hazır","collected":"تم التسليم / Teslim"})
+        return page("لوحة المطعم",'<section><h1>{{tenant.name}}</h1><p>طلبات الانتظار / Siparişler — {{g.user.role}}</p>{% if g.user.role in ["owner","cashier"] %}<form method="post" action="/tickets"><input type="hidden" name="csrf" value="{{csrf()}}"><label>رقم الطلب / Sipariş no<input name="label" maxlength="40" required></label><button>إصدار رمز الطلب</button></form>{% endif %}<p><a href="/dashboard">تحديث القائمة / Yenile</a> · <a href="/queue">شاشة الانتظار / Bekleme ekranı</a> · <a href="/account/password">تغيير كلمة المرور</a></p>{% if g.user.role=="owner" %}<p>طلبات اليوم (UTC): تحضير {{counts.preparing}} · جاهزة {{counts.ready}} · مسلّمة {{counts.collected}} · ملغاة {{counts.cancelled}}</p>{% endif %}</section><section><div class="tickets">{% for t in tickets %}<div class="ticket"><strong>{{t.label}}</strong><p>{{states[t.status]}}</p>{% if t.status=="preparing" and g.user.role in ["owner","kitchen"] %}<form method="post" action="/tickets/{{t.id}}/ready"><input type="hidden" name="csrf" value="{{csrf()}}"><button>جاهز / Hazır</button></form>{% elif t.status=="ready" and g.user.role in ["owner","cashier"] %}<form method="post" action="/tickets/{{t.id}}/collected"><input type="hidden" name="csrf" value="{{csrf()}}"><button>تم التسليم / Teslim</button></form>{% endif %}{% if t.status in ("preparing","ready") and g.user.role=="owner" %}<form method="post" action="/tickets/{{t.id}}/cancelled"><input type="hidden" name="csrf" value="{{csrf()}}"><button>إلغاء الطلب</button></form>{% endif %}</div>{% else %}<p>لا توجد طلبات</p>{% endfor %}</div></section>{% if g.user.role=="owner" %}<section><h2>إضافة موظف</h2><form method="post" action="/staff"><input type="hidden" name="csrf" value="{{csrf()}}"><label>البريد<input type="email" name="email" required></label><label>كلمة مرور أولية<input type="password" name="password" minlength="12" required autocomplete="new-password"></label><label>الدور<select name="role"><option value="cashier">كاشير</option><option value="kitchen">مطبخ</option></select></label><button>إضافة</button></form><h2>فريق المطعم</h2>{% for member in staff_members %}<div class="ticket"><strong>{{member.email}}</strong><p>{{member.role}} · {{ "نشط" if member.enabled else "موقوف" }}</p><form method="post" action="/staff/{{member.id}}/availability"><input type="hidden" name="csrf" value="{{csrf()}}"><input type="hidden" name="enabled" value="{{ "no" if member.enabled else "yes" }}"><button>{{ "إيقاف الحساب" if member.enabled else "استعادة الحساب" }}</button></form></div>{% endfor %}</section>{% endif %}',tickets=tickets,tenant=tenant,counts=counts,staff_members=staff_members,states={"preparing":"قيد التحضير / Hazırlanıyor","ready":"جاهز / Hazır","collected":"تم التسليم / Teslim","cancelled":"ملغى / İptal"})
     @app.post("/staff")
     @roles("owner")
     def staff():
         role=request.form.get("role")
         if role not in ("cashier","kitchen"):abort(400)
         add_user(g.user.tenant_id,role);db.session.commit();return redirect(url_for("dashboard"))
+    @app.post("/staff/<int:user_id>/availability")
+    @roles("owner")
+    def staff_availability(user_id):
+        u=User.query.filter(User.id==user_id,User.tenant_id==g.user.tenant_id,User.role.in_(("cashier","kitchen"))).first()
+        value=request.form.get("enabled")
+        if not u:abort(404)
+        if value not in ("yes","no"):abort(400)
+        u.enabled=(value=="yes")
+        db.session.commit()
+        return redirect(url_for("dashboard"))
+    @app.get("/queue")
+    @roles("owner","cashier","kitchen")
+    def queue():
+        return page("شاشة الانتظار",'<section><h1>شاشة الطلبات / Sipariş ekranı</h1><p id="queue-status" aria-live="polite">جاري التحديث…</p><div class="tickets"><div class="ticket"><h2>جاهزة / Hazır</h2><div id="queue-ready" aria-live="polite"></div></div><div class="ticket"><h2>قيد التحضير / Hazırlanıyor</h2><div id="queue-preparing"></div></div></div><p><a href="/dashboard">لوحة المطعم</a></p></section><script src="/queue.js" defer></script>')
+    @app.get("/api/queue")
+    @roles("owner","cashier","kitchen")
+    def queue_data():
+        rows=Ticket.query.filter(Ticket.tenant_id==g.user.tenant_id,Ticket.status.in_(("preparing","ready"))).order_by(Ticket.id.asc()).limit(200).all()
+        return jsonify(tickets=[{"label":t.label,"status":t.status} for t in rows])
+    @app.get("/queue.js")
+    def queue_js():
+        return app.response_class("""(() => {
+const status=document.getElementById('queue-status');
+let busy=false;
+async function refresh(){
+ if(busy||document.hidden)return;busy=true;
+ try{
+  const r=await fetch('/api/queue',{cache:'no-store'});if(!r.ok||r.redirected)throw Error();
+  const data=await r.json();
+  for(const state of ['preparing','ready']){
+   const container=document.getElementById('queue-'+state);
+   const labels=data.tickets.filter(t=>t.status===state).map(t=>{const p=document.createElement('p');p.className='status';p.textContent=t.label;return p;});
+   container.replaceChildren(...labels);
+  }
+  status.textContent='متصل / Bağlı';
+ }catch{status.textContent='تعذر التحديث / Bağlantı hatası';}
+ finally{busy=false;}
+}
+setInterval(refresh,5000);document.addEventListener('visibilitychange',refresh);refresh();
+})();""",mimetype="application/javascript")
+    @app.route("/account/password",methods=["GET","POST"])
+    @roles("platform_admin","owner","cashier","kitchen")
+    def password_change():
+        error=""
+        if request.method=="POST":
+            old=request.form.get("old","")
+            new=request.form.get("new","")
+            if not login_limit(g.user.email):abort(429)
+            if not 12<=len(new)<=128 or new==old or not check_password_hash(g.user.password,old):error="تعذر تغيير كلمة المرور"
+            else:
+                g.user.password=generate_password_hash(new);db.session.commit();session.clear();return redirect(url_for("login"))
+        return page("كلمة المرور",'<section><h1>تغيير كلمة المرور</h1>{% if error %}<p role="alert">{{error}}</p>{% endif %}<form method="post"><input type="hidden" name="csrf" value="{{csrf()}}"><label>الحالية<input type="password" name="old" required autocomplete="current-password"></label><label>الجديدة (12 حرفًا على الأقل)<input type="password" name="new" minlength="12" maxlength="128" required autocomplete="new-password"></label><button>حفظ</button></form></section>',error=error)
     @app.post("/tickets")
     @roles("owner","cashier")
     def issue():
@@ -165,14 +230,19 @@ def create_app(config=None):
     def transition(id,target):
         if target=="ready" and g.user.role in ("owner","kitchen"):old="preparing"
         elif target=="collected" and g.user.role in ("owner","cashier"):old="ready"
+        elif target=="cancelled" and g.user.role=="owner":old=None
         else:abort(403)
-        result=db.session.execute(update(Ticket).where(Ticket.id==id,Ticket.tenant_id==g.user.tenant_id,Ticket.status==old).values(status=target))
+        predicate=Ticket.status.in_(("preparing","ready")) if old is None else Ticket.status==old
+        result=db.session.execute(update(Ticket).where(Ticket.id==id,Ticket.tenant_id==g.user.tenant_id,predicate).values(status=target))
         if result.rowcount!=1:db.session.rollback();abort(404)
         db.session.commit();return redirect(url_for("dashboard"))
     def get_ticket(token):
         if len(token)!=43 or any(c not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" for c in token):abort(404)
         t=Ticket.query.filter_by(token_hash=digest(token)).first()
         if not t:abort(404)
+        created=t.created_at
+        if created.tzinfo is None:created=created.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc)-created>timedelta(days=2):abort(404)
         tenant=db.session.get(Tenant,t.tenant_id)
         if not tenant or not tenant.enabled:abort(404)
         return t
@@ -188,7 +258,7 @@ def create_app(config=None):
     @app.get("/track/<token>")
     def guest(token):
         t=get_ticket(token)
-        states={"preparing":"قيد التحضير / Hazırlanıyor","ready":"طلبك جاهز / Siparişiniz hazır","collected":"تم التسليم / Teslim edildi"}
+        states={"preparing":"قيد التحضير / Hazırlanıyor","ready":"طلبك جاهز / Siparişiniz hazır","collected":"تم التسليم / Teslim edildi","cancelled":"ملغى / İptal"}
         return page("متابعة الطلب",'<section><small>طلب / Sipariş {{t.label}}</small><h1 class="status" id="order-state" data-state="{{t.status}}" aria-live="polite">{{state}}</h1><p id="connection">تتحدث الحالة تلقائيًا أثناء فتح الصفحة. Sayfa açıkken durum otomatik güncellenir.</p><button id="enable-sound" type="button">تفعيل صوت الجاهزية / Sesi aç</button><p>لا نضمن التنبيه في الخلفية أو على الشاشة المقفلة.</p><a href="{{url_for(\'guest\',token=token)}}">تحديث / Yenile</a></section><script src="/guest.js" defer></script>',t=t,state=states[t.status],token=token)
     @app.get("/api/status/<token>")
     def guest_status(token):
@@ -199,7 +269,7 @@ def create_app(config=None):
         return app.response_class("""(() => {
  const heading=document.getElementById('order-state'), connection=document.getElementById('connection'), sound=document.getElementById('enable-sound');
  if(!heading||!connection||!sound)return;
- const labels={preparing:'قيد التحضير / Hazırlanıyor',ready:'طلبك جاهز / Siparişiniz hazır',collected:'تم التسليم / Teslim edildi'};
+ const labels={preparing:'قيد التحضير / Hazırlanıyor',ready:'طلبك جاهز / Siparişiniz hazır',collected:'تم التسليم / Teslim edildi',cancelled:'ملغى / İptal'};
  const path=location.pathname.replace(/^\\/track\\//,'/api/status/');
  let last=heading.dataset.state, audio=null, busy=false;
  sound.addEventListener('click',async()=>{try{audio=new(window.AudioContext||window.webkitAudioContext)();await audio.resume();sound.textContent='الصوت مفعّل / Ses açık';sound.disabled=true;}catch{sound.textContent='الصوت غير متاح / Ses kullanılamıyor';}});

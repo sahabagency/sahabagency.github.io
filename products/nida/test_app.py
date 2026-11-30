@@ -74,4 +74,41 @@ class NidaTests(unittest.TestCase):
             u=User.query.filter_by(email="pilot@example.test").one()
             self.assertEqual(u.role,"owner")
             self.assertEqual(db.session.get(Tenant,u.tenant_id).name,"Pilot C")
+    def test_queue_and_cancel(self):
+        self.login("owner@example.test")
+        id,token=self.issue()
+        self.assertEqual(self.client.get("/api/queue").json,{"tickets":[{"label":"A-12","status":"preparing"}]})
+        other=self.app.test_client();self.login("other@example.test",other)
+        self.assertEqual(other.get("/api/queue").json,{"tickets":[]})
+        self.assertEqual(self.post(f"/tickets/{id}/cancelled",c=other).status_code,404)
+        kitchen=self.app.test_client();self.login("kitchen@example.test",kitchen)
+        self.assertEqual(self.post(f"/tickets/{id}/cancelled",c=kitchen).status_code,403)
+        self.assertEqual(self.post(f"/tickets/{id}/cancelled").status_code,302)
+        self.assertEqual(self.client.get("/api/queue").json,{"tickets":[]})
+        self.assertEqual(self.app.test_client().get("/api/status/"+token).json,{"status":"cancelled"})
+    def test_suspend_staff_and_tenant(self):
+        self.login("owner@example.test")
+        id,token=self.issue()
+        kitchen=self.app.test_client();self.login("kitchen@example.test",kitchen)
+        with self.app.app_context():
+            staff_id=User.query.filter_by(email="kitchen@example.test").one().id
+            other_id=User.query.filter_by(email="other@example.test").one().id
+        self.assertEqual(self.post(f"/staff/{other_id}/availability",{"enabled":"no"}).status_code,404)
+        self.assertEqual(self.post(f"/staff/{staff_id}/availability",{"enabled":"no"}).status_code,302)
+        self.assertEqual(kitchen.get("/dashboard").status_code,302)
+        admin=self.app.test_client();self.login("admin@example.test",admin)
+        self.assertEqual(self.post(f"/admin/tenants/{self.a}/availability",{"enabled":"no"},admin).status_code,302)
+        self.assertEqual(self.client.get("/dashboard").status_code,302)
+        self.assertEqual(self.app.test_client().get("/api/status/"+token).status_code,404)
+    def test_password_change_and_expired_guest(self):
+        from datetime import datetime, timezone, timedelta
+        self.login("owner@example.test")
+        id,token=self.issue()
+        with self.app.app_context():
+            t=db.session.get(Ticket,id);t.created_at=datetime.now(timezone.utc)-timedelta(days=3);db.session.commit()
+        self.assertEqual(self.app.test_client().get("/api/status/"+token).status_code,404)
+        self.assertEqual(self.post("/account/password",{"old":"example-test-password","new":"replacement-password-123"}).status_code,302)
+        self.assertEqual(self.client.get("/dashboard").status_code,302)
+        self.assertEqual(self.post("/login",{"email":"owner@example.test","password":"replacement-password-123"}).status_code,302)
+        self.assertEqual(self.client.get("/dashboard").status_code,200)
 if __name__=="__main__":unittest.main()
