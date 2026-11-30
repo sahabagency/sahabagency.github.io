@@ -1,0 +1,27 @@
+name: Package Site Sales QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'deploy/sahab-site-sales-qa.php'
+      - '.github/workflows/package-site-sales-qa.yml'
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and package
+        run: |
+          php -l deploy/sahab-site-sales-qa.php
+          mkdir -p dist/sahab-site-sales-qa
+          cp deploy/sahab-site-sales-qa.php dist/sahab-site-sales-qa/
+          cd dist
+          zip -r sahab-site-sales-qa.zip sahab-site-sales-qa
+          unzip -t sahab-site-sales-qa.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sahab-site-sales-qa-installation
+          path: dist/sahab-site-sales-qa.zip
+          retention-days: 7
