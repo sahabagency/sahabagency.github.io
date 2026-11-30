@@ -6,6 +6,7 @@ on:
       - 'deploy/build-wordpress-command-center.py'
       - 'deploy/center-migration.js'
       - 'deploy/center-workforce.js'
+      - 'deploy/sahab-intake.php'
       - '.github/workflows/package-wordpress-center.yml'
 permissions:
   contents: read
@@ -22,6 +23,7 @@ jobs:
           unzip -q dist/sahab-command-center.zip -d /tmp/sahab-package
           php -l /tmp/sahab-package/sahab-command-center/sahab-command-center.php
           php -l /tmp/sahab-package/sahab-command-center/assets.php
+          php -l /tmp/sahab-package/sahab-command-center/sahab-intake.php
       - uses: actions/upload-artifact@v4
         with:
           name: sahab-command-center-installation
