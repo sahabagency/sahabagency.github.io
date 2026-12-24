@@ -1,5 +1,5 @@
 "use strict";
-const projects=[
+const sourceProjects=[
  {id:"barns",name:"Barn’s",subtitle:"Instant Saudi coffee",category:"TVC",cover:"barns-3",gallery:["barns-1","barns-2","barns-3","barns-4"],credits:[["Client","Barn’s"],["Agency","UBRAND"],["Production","Argon Production · HYBRID"]],details:[["Product","Instant Saudi coffee."],["Concept","People often get served coffee that tastes a little off — too sour, too weak, or simply unsatisfying. In one family, a son has found the perfect recipe, and now it’s about to be shared with the world."],["Challenge","Budget overruns nearly led to cancellation. The team worked hard to reduce costs while maintaining the creative vision."]],notice:"The original company profile identifies this project as not yet published."},
  {id:"easy-bites",name:"Easy Bites",subtitle:"HoReCa Riyadh 2024 · Product launch",category:"Animation",cover:"easy-1",gallery:["easy-1","easy-2","easy-3","easy-4"],metric:["20h","before exhibition opening"],credits:[["Client","Future Harvest · Easy Bites"],["Agency / Production","HYBRID"]],details:[["Brief","Create LED screen animation for a new product launch at HoReCa 2024."],["Challenge","The deadline was only 20 hours before the exhibition opened."],["Solution","Develop a minimalist visual style and maintain consistent motion principles across the entire video."]]},
  {id:"philips",name:"Philips",subtitle:"Riyadh · New product launch",category:"Video production",cover:"philips-1",gallery:["philips-1"],fit:"contain",credits:[["Client","Philips"],["Agency","Haut"],["Production","HYBRID"]],details:[["Brief","Film Riyadh’s most iconic locations for further animation work, supporting a new product launch in Saudi Arabia."],["Decision","Capture the city from various angles so that Riyadh is recognizable on social media."]],links:[["Watch original project","https://drive.google.com/file/d/1nEm-vsGX2xEQMcN2Uv-oCa8VruZZeQzx/preview"]]},
@@ -9,17 +9,20 @@ const projects=[
  {id:"jarir",name:"Jarir Bookstore",subtitle:"National Day 2023",category:"Cinematography",cover:"jarir-1",gallery:Array.from({length:6},(_,i)=>"jarir-"+(i+1)),metric:["5.6M","views on X · reported in profile"],credits:[["Client","Jarir Bookstore"],["Agency","Eighties Creative"],["Production","Boosha Production"],["Cinematography","Anna Vlasova"]],details:[["Task","Highlight the main character — the book."],["Solution","Use dynamic lighting techniques for seamless transitions that draw the audience’s attention."]],links:[["Watch original film","https://youtu.be/KHAmrt_RnmM"]]},
  {id:"raqam",name:"Raqamyah",subtitle:"Raqamia App · Comedy campaign",category:"Cinematography",cover:"raqam-5",gallery:Array.from({length:7},(_,i)=>"raqam-"+(i+1)),metric:["10.9M","views on X · reported in profile"],credits:[["Client","Raqamyah"],["Agency","Dice"],["Production","Wattan Frames"],["Cinematography","Anna Vlasova"]],details:[["Task","Implement the comedy concept from Dice Agency."],["Solution","Lead scenes with high-key lighting to establish the right mood. Dynamic editing and vibrant colour grading elevate the script and capture the audience’s attention."]],links:[["Watch on X","https://x.com/raqamyah/status/1748009059209335024"]]}
 ];
+// Lead with Anaa’s credited cinematography, then the studio’s original projects.
+const projects=[...sourceProjects.filter(p=>p.category==="Cinematography"),...sourceProjects.filter(p=>p.category!=="Cinematography")];
+const ownership=p=>p.category==="Cinematography"?"Anaa Dop":"HYBRID Studio";
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 const path=n=>"assets/"+n+".webp";
 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
 let filter="All",featured=0,current=0,galleryIndex=0,returnFocus=null,presenting=false;
 const dialog=$("case-dialog"),projectGrid=$("projects");
-const visibleProjects=()=>projects.map((p,i)=>({p,i})).filter(x=>filter==="All"||filter===x.p.category);
+const visibleProjects=()=>projects.map((p,i)=>({p,i})).filter(x=>filter==="All"||(filter==="DOP"&&x.p.category==="Cinematography")||(filter==="Studio"&&x.p.category!=="Cinematography")||filter===x.p.category);
 function renderFeature(index,scrollToCard=false){
  const p=projects[index];featured=index;const image=$("feature-image");image.src=path(p.cover);image.alt=p.name+" project still";image.style.objectFit=p.fit||"cover";
  $("open-featured").setAttribute("aria-label","Open "+p.name+" case study");
- $("feature-category").textContent=p.category;$("feature-title").textContent=p.name;$("feature-subtitle").textContent=p.subtitle;
+ $("feature-category").textContent=ownership(p)+" · "+p.category;$("feature-title").textContent=p.name;$("feature-subtitle").textContent=p.subtitle;
  $("feature-metric").textContent=p.metric?p.metric.join(" · "):"";
  const visible=visibleProjects(),pos=visible.findIndex(x=>x.i===index);
  $("feature-count").textContent=String(pos+1).padStart(2,"0")+" / "+String(visible.length).padStart(2,"0");
@@ -34,7 +37,7 @@ function renderProjects(){
  visible.forEach(({p,i})=>{
    const b=el("button","project-card");b.type="button";b.dataset.project=p.id;b.setAttribute("aria-label","Select "+p.name+" — "+p.category);b.setAttribute("aria-pressed","false");
    const media=el("div","project-media"),im=el("img");im.src=path(p.cover);im.alt="";im.loading="lazy";im.decoding="async";if(p.fit)im.style.objectFit=p.fit;
-   media.append(im);b.append(media,el("div","project-caption",p.name));b.addEventListener("click",()=>renderFeature(i));projectGrid.append(b);
+   media.append(im);b.append(media,el("div","project-caption",p.name),el("div","project-owner",ownership(p)));b.addEventListener("click",()=>renderFeature(i));projectGrid.append(b);
  });
  if(visible.length)renderFeature(visible.some(x=>x.i===featured)?featured:visible[0].i);
 }
@@ -57,7 +60,7 @@ function showGallery(i){const l=projects[current].gallery.length;galleryIndex=(i
 function setProject(i){
  current=i;galleryIndex=0;const p=projects[i];
  $("case-count").textContent=(presenting?"Portfolio presentation":"Project details")+" · "+(i+1)+" of "+projects.length;
- $("case-category").textContent=p.category;$("case-title").textContent=p.name;$("case-subtitle").textContent=p.subtitle;
+ $("case-category").textContent=ownership(p)+" · "+p.category;$("case-title").textContent=p.name;$("case-subtitle").textContent=p.subtitle;
  const metric=$("case-metric");metric.replaceChildren();if(p.metric){const panel=el("div","metric-panel");panel.append(el("strong",null,p.metric[0]),el("span",null,p.metric[1]));metric.append(panel);}
  const credit=$("case-credits");credit.replaceChildren();p.credits.forEach(([k,v])=>{const d=el("div");d.append(el("small",null,k),el("strong",null,v));credit.append(d)});
  const details=$("case-details");details.replaceChildren();p.details.forEach(([h,t])=>{const d=el("div","case-detail");d.append(el("h3",null,h),el("p",null,t));details.append(d)});if(p.notice)details.append(el("p","notice",p.notice));
@@ -81,8 +84,8 @@ $("prev-image").addEventListener("click",()=>showGallery(galleryIndex-1));$("nex
 document.addEventListener("keydown",e=>{if(!dialog.open)return;if(e.key==="ArrowLeft"){e.preventDefault();if(presenting&&!e.shiftKey){if(current>0)setProject(current-1)}else showGallery(galleryIndex-1)}if(e.key==="ArrowRight"){e.preventDefault();if(presenting&&!e.shiftKey){if(current<projects.length-1)setProject(current+1)}else showGallery(galleryIndex+1)}});
 // The opening lens uses original artwork; the ring, glass and optical motion are built locally.
 const optics=document.querySelector(".optics"),lens=$("lens-position");
-const lensProjects=[6,3,0,7,2,5,1,4];let lensIndex=0;
-function showLens(i){lensIndex=(i+lensProjects.length)%lensProjects.length;const p=projects[lensProjects[lensIndex]],im=$("lens-image");im.src=path(p.cover);im.alt=p.name+" campaign";$("lens-title").textContent=p.name;if(!reduced.matches&&im.animate)im.animate([{opacity:.18},{opacity:1}],{duration:420,easing:"ease-out"})}
+const lensProjects=projects.map((_,i)=>i);let lensIndex=0;
+function showLens(i){lensIndex=(i+lensProjects.length)%lensProjects.length;const p=projects[lensProjects[lensIndex]],im=$("lens-image");im.src=path(p.cover);im.alt=p.name+" campaign";$("lens-title").textContent=p.name;$("lens-credit").textContent=ownership(p)+" · "+p.category;if(!reduced.matches&&im.animate)im.animate([{opacity:.18},{opacity:1}],{duration:420,easing:"ease-out"})}
 $("lens-prev").addEventListener("click",()=>showLens(lensIndex-1));$("lens-next").addEventListener("click",()=>showLens(lensIndex+1));
 function resetLens(){lens.style.removeProperty("--tilt-x");lens.style.removeProperty("--tilt-y")}
 optics.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse"||reduced.matches)return;const r=optics.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;lens.style.setProperty("--tilt-x",(4-y*16)+"deg");lens.style.setProperty("--tilt-y",(-10+x*22)+"deg")});
