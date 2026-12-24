@@ -1,107 +1,98 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0a0f">
-<meta name="description" content="HYBRID Studio — a creative production studio connecting brands with artists. Explore selected campaigns, production capabilities and cinematography.">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09090b"><meta name="description" content="HYBRID Studio — creative production, cinematography and visual storytelling. Explore the portfolio.">
 <title>HYBRID — Made to inspire.</title>
-<link rel="icon" href="assets/mark.webp" type="image/webp">
-<link rel="preload" as="image" href="assets/jarir-1.webp">
-<link rel="stylesheet" href="style.css">
-<script src="app.js" defer></script>
+<link rel="icon" href="assets/mark.webp" type="image/webp"><link rel="preload" as="image" href="assets/jarir-1.webp"><link rel="stylesheet" href="style.css?v=2">
+<script src="app.js?v=2" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<div class="opening" aria-hidden="true"><div class="opening-inner"><img src="assets/mark.webp" alt=""><span>HYBRID</span><div class="opening-track"><i></i></div></div></div>
+<div class="reading-progress" aria-hidden="true"></div>
 <header class="header" id="top">
-  <a class="brand" href="#top" aria-label="HYBRID home"><img src="assets/mark.webp" alt="" width="40" height="40"><span>HYBRID</span></a>
-  <button class="menu-toggle" aria-expanded="false" aria-controls="nav" id="menu"><span></span><span></span><span class="sr-only">Toggle navigation</span></button>
-  <nav id="nav" aria-label="Main navigation">
-    <a href="#studio">Studio</a><a href="#work">Our work</a><a href="#services">Services</a><a href="#network">Network</a><a class="nav-cta" href="#contact">Let's talk <span aria-hidden="true">↗</span></a>
-  </nav>
+  <a class="brand" href="#home" aria-label="HYBRID home"><img src="assets/mark.webp" alt="" width="40" height="40"><span>HYBRID</span></a>
+  <div class="header-actions"><button class="menu-toggle" aria-expanded="false" aria-controls="nav" id="menu"><span class="menu-lines"><i></i><i></i></span><span id="menu-label">Menu</span></button><a class="button primary header-cta" href="#contact">Get in touch <span>↗</span></a></div>
 </header>
+<dialog id="nav" class="nav-dialog" aria-label="Navigation">
+ <div class="nav-inner"><div class="nav-content"><div class="eyebrow">HYBRID STUDIO</div><nav aria-label="Main navigation"><a href="#home">Home <span>↗</span></a><a href="#studio">The studio <span>↗</span></a><a href="#work">Selected work <span>↗</span></a><a href="#services">Capabilities <span>↗</span></a><a href="#network">Network <span>↗</span></a><a href="#contact">Get in touch <span>↗</span></a></nav><a class="nav-email" href="mailto:creative@hybrid-studio.co">creative@hybrid-studio.co</a></div><div class="nav-preview"><img id="nav-image" src="assets/restore-1.webp" alt=""><div class="nav-preview-overlay"><img src="assets/mark.webp" alt=""><span>Made to inspire.</span></div></div></div>
+ <button class="nav-close" id="nav-close" aria-label="Close menu">×</button>
+</dialog>
 <main id="main">
-<section class="hero" aria-labelledby="hero-title">
-  <div class="hero-media"><img src="assets/jarir-1.webp" alt="Cinematic still from the Jarir Bookstore campaign" fetchpriority="high"><div class="hero-shade"></div></div>
-  <div class="hero-content">
-    <div class="eyebrow"><span class="signal"></span> Creative production studio</div>
-    <h1 id="hero-title">Made to<br><em>inspire.</em></h1>
-    <p>We connect brands with artists to create ads worth watching over and over again.</p>
-    <div class="actions"><a class="button primary" href="#work">Explore our work <span>↘</span></a><button class="button outline" id="present">Present portfolio <span>▶</span></button></div>
-  </div>
-  <div class="hero-footer"><span>CREATIVE CONCEPTS / PRODUCTION / CINEMATOGRAPHY</span><span>Selected work · Jarir Bookstore</span></div>
+<section class="hero" id="home" aria-labelledby="hero-title">
+ <div class="hero-grid">
+   <div class="hero-copy"><div class="eyebrow"><span class="signal"></span> Creative production studio</div><h1 id="hero-title"><span>Made to</span><span>inspire<span class="period">.</span></span></h1><p>We connect brands with artists to create ads worth watching over and over again.</p><div class="actions"><a class="button primary" href="#work">Explore our work <span>↘</span></a><button class="button outline" id="present">Present portfolio <span>▶</span></button></div></div>
+   <div class="optics" aria-label="Interactive portfolio lens">
+    <div class="optics-halo"></div>
+    <div class="lens-position" id="lens-position"><div class="lens">
+      <div class="lens-rim"></div><div class="lens-inner"></div><div class="lens-glass"><img id="lens-image" src="assets/jarir-1.webp" alt="Jarir Bookstore campaign" fetchpriority="high"><div class="lens-reflection"></div></div><div class="lens-crosshair"></div><div class="lens-shine"></div>
+    </div></div>
+    <div class="lens-controls"><div><div class="eyebrow">In focus</div><strong id="lens-title">Jarir Bookstore</strong></div><div class="lens-buttons"><button id="lens-prev" aria-label="Previous featured project">←</button><button id="lens-next" aria-label="Next featured project">→</button></div></div>
+   </div>
+ </div>
+ <div class="hero-bottom"><span>CONCEPTS / PRODUCTION / CINEMATOGRAPHY</span><a href="#studio" class="scroll-cue">Scroll to explore <span aria-hidden="true">↓</span></a><span>SAUDI · INTERNATIONAL</span></div>
 </section>
-<section class="intro section" id="studio">
-  <div class="section-label"><span class="signal"></span> The studio</div>
-  <div class="intro-grid">
-    <h2>Where creativity<br>meets <em>craft.</em></h2>
-    <div><p class="lead">By redefining creativity and connecting brands with artists, HYBRID turns ideas into visual stories that make people look twice.</p><p class="muted">From the first concept to the final frame, we bring together the right talent, production expertise and post-production craft.</p></div>
+<section class="studio section" id="studio">
+  <div class="eyebrow"><span class="signal"></span> The studio</div>
+  <div class="intro-grid reveal"><h2>Great ideas.<br>Greater <em>frames.</em></h2><div><p class="lead">By redefining creativity and connecting brands with artists, HYBRID turns ideas into visual stories that make people look twice.</p><p class="muted">From the first concept to the final frame, we bring together the right talent, production expertise and post-production craft.</p></div></div>
+</section>
+<section class="story" id="story" aria-label="Three stages of creative production">
+ <div class="story-sticky">
+  <div class="story-visual"><img class="story-image active" src="assets/restore-1.webp" alt="Creative concept campaign"><img class="story-image" src="assets/event-5.webp" alt="Production on location"><img class="story-image" src="assets/jarir-5.webp" alt="Cinematic lighting and finishing"><div class="story-shade"></div><div class="story-frame"><i></i><i></i><i></i><i></i></div></div>
+  <div class="story-copy">
+   <div class="eyebrow"><span class="signal"></span> From concept to final frame</div>
+   <div class="story-number" id="story-number">01 / 03</div>
+   <div class="story-text active"><h2>We are<br><em>creative.</em></h2><p>Distinctive concepts, art direction and a clear brand message.</p></div>
+   <div class="story-text"><h2>We are<br><em>production.</em></h2><p>The right crews, locations, equipment and artists to make challenging ideas real.</p></div>
+   <div class="story-text"><h2>We are<br><em>video.</em></h2><p>Editing, colour grading, CGI, VFX and motion design to finish every story.</p></div>
+   <div class="story-progress" aria-hidden="true"><span></span><span></span><span></span></div>
+   <div class="story-tabs" role="group" aria-label="Creative production stage"><button data-stage="0" aria-pressed="true">Creative</button><button data-stage="1" aria-pressed="false">Production</button><button data-stage="2" aria-pressed="false">Post</button></div>
   </div>
-  <div class="studio-line"><span>WE ARE CREATIVE</span><span>WE ARE PRODUCTION</span><span>WE ARE VIDEO</span></div>
+ </div>
 </section>
 <section class="work section" id="work">
-  <div class="section-label"><span class="signal"></span> Portfolio</div>
-  <div class="section-heading"><div><h2>Selected <em>work.</em></h2><p class="muted">Explore the brief, challenge, solution and original stills behind each project.</p></div><button class="button outline compact" id="present2">Presentation mode <span>▶</span></button></div>
-  <div class="filters" role="group" aria-label="Filter portfolio">
-    <button class="filter active" data-filter="All" aria-pressed="true">All projects</button>
-    <button class="filter" data-filter="TVC" aria-pressed="false">TVC</button>
-    <button class="filter" data-filter="Animation" aria-pressed="false">Animation</button>
-    <button class="filter" data-filter="Photography" aria-pressed="false">Photography</button>
-    <button class="filter" data-filter="Event coverage" aria-pressed="false">Events</button>
-    <button class="filter" data-filter="Cinematography" aria-pressed="false">Cinematography</button>
-  </div>
-  <div class="work-grid" id="projects" aria-live="polite"></div>
-  <noscript><p>Enable JavaScript to explore project case studies and image galleries.</p></noscript>
+ <div class="section-label"><span class="signal"></span> Portfolio</div>
+ <div class="section-heading reveal"><div><h2>Work worth<br><em>watching.</em></h2><p class="muted">Explore the brief, challenge, solution and original stills behind each project.</p></div><button class="button outline compact" id="present2">Presentation mode <span>▶</span></button></div>
+ <div class="filters" role="group" aria-label="Filter portfolio"><button class="filter active" data-filter="All" aria-pressed="true">All projects</button><button class="filter" data-filter="TVC" aria-pressed="false">TVC</button><button class="filter" data-filter="Animation" aria-pressed="false">Animation</button><button class="filter" data-filter="Photography" aria-pressed="false">Photography</button><button class="filter" data-filter="Event coverage" aria-pressed="false">Events</button><button class="filter" data-filter="Cinematography" aria-pressed="false">Cinematography</button><button class="filter" data-filter="Video production" aria-pressed="false">Video production</button></div>
+ <div class="feature" id="feature">
+  <button class="feature-visual" id="open-featured" aria-label="Open selected project case study"><img id="feature-image" src="assets/barns-3.webp" alt="Barn’s campaign"><div class="feature-overlay"></div><span class="feature-icon">↗</span></button>
+  <div class="feature-content"><div class="eyebrow" id="feature-category">TVC</div><h3 id="feature-title">Barn’s</h3><p id="feature-subtitle">Instant Saudi coffee</p><div class="feature-metric" id="feature-metric"></div><button class="button primary" id="view-featured">View case study <span>↗</span></button><div class="feature-nav"><span id="feature-count">01 / 08</span><div><button id="feature-prev" aria-label="Previous portfolio project">←</button><button id="feature-next" aria-label="Next portfolio project">→</button></div></div></div>
+ </div>
+ <div class="filmstrip" id="projects" aria-label="Select a project"></div>
+ <noscript><p>Enable JavaScript to explore the complete interactive portfolio.</p></noscript>
+</section>
+<section class="results section" aria-labelledby="results-title">
+ <div class="section-label"><span class="signal"></span> Selected results</div><h2 id="results-title" class="reveal">Frames that<br><em>made an impact.</em></h2>
+ <div class="result-grid">
+  <article class="result reveal"><img src="assets/jarir-2.webp" alt=""><div><span>JARIR BOOKSTORE</span><strong>5.6<span>M</span></strong><p>views on X · National Day 2023</p></div></article>
+  <article class="result reveal"><img src="assets/raqam-5.webp" alt=""><div><span>RAQAMYAH</span><strong>10.9<span>M</span></strong><p>views on X · Comedy campaign</p></div></article>
+  <article class="result reveal"><img src="assets/imaa-1.webp" alt=""><div><span>IMAA</span><strong>30</strong><p>retouched photos · Sale campaign</p></div></article>
+ </div><p class="source-note">Reported figures from the supplied company profile; view counts are not live analytics.</p>
 </section>
 <section class="services section" id="services">
-  <div class="section-label"><span class="signal"></span> Scope of work</div>
-  <div class="section-heading"><h2>From concept<br>to <em>final frame.</em></h2></div>
-  <div class="service-grid">
-    <article class="service"><span class="service-index">01</span><h3>Creative concepts</h3><p>Distinctive ideas and a clear brand message that engage audiences and make products and services stand out.</p></article>
-    <article class="service"><span class="service-index">02</span><h3>Video production</h3><p>TVC, social media, music videos, events and corporate content. Experienced crews, equipment, permits and 3D animation for challenging ideas.</p></article>
-    <article class="service"><span class="service-index">03</span><h3>Photo production</h3><p>Art direction and meticulous retouching that shape the final image, not just the frame.</p></article>
-    <article class="service"><span class="service-index">04</span><h3>Film production</h3><p>Documentaries, TV series and short films — from script development through PR and distribution, including brand product placement.</p></article>
-  </div>
-  <div class="capabilities">
-    <div class="cap-intro"><img src="assets/orb.webp" alt=""><div><div class="section-label">Exclusive services</div><h3>We know what matters.</h3></div></div>
-    <article><span class="region">SAUDI ARABIA</span><h3>Production</h3><ul><li>Database of directors</li><li>Experienced crew &amp; equipment</li><li>Locations &amp; permits</li><li>Aerial services</li><li>Cast &amp; local talent</li></ul></article>
-    <article><span class="region">SAUDI ARABIA · RUSSIA</span><h3>Post-production</h3><ul><li>Editing</li><li>Colour grading</li><li>CGI &amp; VFX</li><li>3D &amp; motion design</li><li>Film score composers</li></ul></article>
-  </div>
+ <div class="section-label"><span class="signal"></span> Scope of work</div><div class="section-heading reveal"><h2>Everything between<br>idea and <em>image.</em></h2></div>
+ <div class="service-layout">
+  <div class="service-list" id="service-list">
+   <details open data-service="0"><summary><span>Creative concepts</span><span class="plus">+</span></summary><p>Distinctive ideas and a clear brand message that engage audiences and make products and services stand out.</p></details>
+   <details data-service="1"><summary><span>Video production</span><span class="plus">+</span></summary><p>TVC, social media, music videos, events and corporate content. Experienced crews, equipment, permits and 3D animation for challenging ideas.</p></details>
+   <details data-service="2"><summary><span>Photo production</span><span class="plus">+</span></summary><p>Art direction and meticulous retouching that shape the final image, not just the frame.</p></details>
+   <details data-service="3"><summary><span>Film production</span><span class="plus">+</span></summary><p>Documentaries, TV series and short films — from script development through PR and distribution, including brand product placement.</p></details>
+  </div><div class="service-visual"><img id="service-image" src="assets/restore-1.webp" alt="Creative concept work"><div class="service-frame"></div></div>
+ </div>
+ <div class="capabilities"><div class="cap-lead"><div class="section-label">Exclusive services</div><h3>We know<br>what matters.</h3></div><article><span class="region">SAUDI ARABIA</span><h3>Production</h3><ul><li>Database of directors</li><li>Experienced crew &amp; equipment</li><li>Locations &amp; permits</li><li>Aerial services</li><li>Cast &amp; local talent</li></ul></article><article><span class="region">SAUDI ARABIA · RUSSIA</span><h3>Post-production</h3><ul><li>Editing</li><li>Colour grading</li><li>CGI &amp; VFX</li><li>3D &amp; motion design</li><li>Film score composers</li></ul></article></div>
 </section>
 <section class="network section" id="network">
-  <div class="section-label"><span class="signal"></span> Geography</div>
-  <div class="geo"><div><h2>Saudi focus.<br><em>Global reach.</em></h2><p class="lead">With Vision 2030 inspiring more projects that share Saudi heritage with the world, we combine local knowledge with international expertise and access to remarkable locations.</p></div><div class="geo-regions" aria-label="Regions of operation"><div><span>01</span><strong>GCC</strong></div><div><span>02</span><strong>Europe</strong></div><div><span>03</span><strong>Georgia</strong></div><div><span>04</span><strong>Russia</strong></div></div></div>
-  <div class="partners"><h3>Our production network</h3><div class="partner-grid">
-    <article><span>Co-production</span><img src="assets/logo-argon.webp" alt="Argon Production" loading="lazy"><img src="assets/logo-worldedge.webp" alt="World Edge" loading="lazy"></article>
-    <article><span>Equipment</span><img src="assets/logo-eqew.webp" alt="EQEW Equipment and crew" loading="lazy"><img class="finalcut" src="assets/logo-finalcut.webp" alt="Finalcut Equipped" loading="lazy"></article>
-    <article><span>Art</span><img src="assets/logo-art2.webp" alt="Art partner logo" loading="lazy"><img src="assets/logo-art.webp" alt="Art partner logo" loading="lazy"></article>
-    <article><span>Agency</span><img src="assets/logo-dice.webp" alt="Dice" loading="lazy"><img src="assets/logo-vira.webp" alt="Vira" loading="lazy"></article>
-  </div></div>
-  <div class="trusted"><div class="section-label">Trusted by</div><div class="logo-grid">
-  <img src="assets/logo-barns.webp" alt="Barn’s" loading="lazy"><img src="assets/logo-saud.webp" alt="Saud Parfum" loading="lazy"><img src="assets/logo-imaa.webp" alt="IMAA" loading="lazy"><img src="assets/logo-future.webp" alt="Future Harvest" loading="lazy"><img src="assets/logo-restore.webp" alt="re:Store" loading="lazy"><img src="assets/logo-philips.webp" alt="Philips" loading="lazy"></div></div>
+ <div class="section-label"><span class="signal"></span> Geography</div><div class="geo reveal"><div><h2>Saudi focus.<br><em>Global reach.</em></h2><p class="lead">With Vision 2030 inspiring more projects that share Saudi heritage with the world, we combine local knowledge with international expertise and access to remarkable locations.</p></div><div class="geo-regions" aria-label="Regions of operation"><div><strong>GCC</strong><span>↗</span></div><div><strong>Europe</strong><span>↗</span></div><div><strong>Georgia</strong><span>↗</span></div><div><strong>Russia</strong><span>↗</span></div></div></div>
+ <div class="partners"><h3>Our production network</h3><div class="partner-grid"><article><span>Co-production</span><img src="assets/logo-argon.webp" alt="Argon Production" loading="lazy"><img src="assets/logo-worldedge.webp" alt="World Edge" loading="lazy"></article><article><span>Equipment</span><img src="assets/logo-eqew.webp" alt="EQEW Equipment and crew" loading="lazy"><img class="finalcut" src="assets/logo-finalcut.webp" alt="Finalcut Equipped" loading="lazy"></article><article><span>Art</span><img src="assets/logo-art2.webp" alt="Art partner logo" loading="lazy"><img src="assets/logo-art.webp" alt="Art partner logo" loading="lazy"></article><article><span>Agency</span><img src="assets/logo-dice.webp" alt="Dice" loading="lazy"><img src="assets/logo-vira.webp" alt="Vira" loading="lazy"></article></div></div>
+ <div class="trusted"><div class="section-label">Trusted by</div><div class="logo-grid"><img src="assets/logo-barns.webp" alt="Barn’s" loading="lazy"><img src="assets/logo-saud.webp" alt="Saud Parfum" loading="lazy"><img src="assets/logo-imaa.webp" alt="IMAA" loading="lazy"><img src="assets/logo-future.webp" alt="Future Harvest" loading="lazy"><img src="assets/logo-restore.webp" alt="re:Store" loading="lazy"><img src="assets/logo-philips.webp" alt="Philips" loading="lazy"></div></div>
 </section>
-<section class="contact section" id="contact">
-  <div class="section-label"><span class="signal"></span> Get in touch</div><h2>Let's make something<br><em>worth watching.</em></h2>
-  <div class="contact-grid">
-  <a href="mailto:creative@hybrid-studio.co"><small>GENERAL REQUESTS</small><strong>creative@hybrid-studio.co</strong><span>↗</span></a>
-  <a href="mailto:smm@hybrid-studio.co"><small>SOCIAL MEDIA</small><strong>smm@hybrid-studio.co</strong><span>↗</span></a>
-  <a href="mailto:event@hybrid-studio.co"><small>EVENTS</small><strong>event@hybrid-studio.co</strong><span>↗</span></a>
-  <a href="tel:+966561230102"><small>PHONE</small><strong>+966 56 123 01 02</strong><span>↗</span></a>
-  </div>
-</section>
+<section class="contact section" id="contact"><div class="contact-orb" aria-hidden="true"></div><div class="section-label"><span class="signal"></span> Get in touch</div><h2 class="reveal">Let's make<br>something<br><em>worth watching.</em></h2><div class="contact-grid"><a href="mailto:creative@hybrid-studio.co"><small>GENERAL REQUESTS</small><strong>creative@hybrid-studio.co</strong><span>↗</span></a><a href="mailto:smm@hybrid-studio.co"><small>SOCIAL MEDIA</small><strong>smm@hybrid-studio.co</strong><span>↗</span></a><a href="mailto:event@hybrid-studio.co"><small>EVENTS</small><strong>event@hybrid-studio.co</strong><span>↗</span></a><a href="tel:+966561230102"><small>PHONE</small><strong>+966 56 123 01 02</strong><span>↗</span></a></div></section>
 </main>
-<footer><a class="brand" href="#top"><img src="assets/mark.webp" alt="" width="36" height="36"><span>HYBRID</span></a><span>Made to inspire.</span><a href="#top">Back to top ↑</a></footer>
+<footer><a class="brand" href="#home"><img src="assets/mark.webp" alt="" width="36" height="36"><span>HYBRID</span></a><span>Made to inspire.</span><a href="#home">Back to top ↑</a></footer>
 <dialog id="case-dialog" aria-labelledby="case-title">
-  <div class="case-toolbar"><span class="case-count" id="case-count"></span><div class="dialog-controls"><button id="prev-case" aria-label="Previous project" title="Previous project">←</button><button id="next-case" aria-label="Next project" title="Next project">→</button><button id="close" aria-label="Close project" title="Close project">×</button></div></div>
-  <div class="case-main" id="case-main">
-    <div class="case-media">
-      <div class="gallery-frame"><img id="case-image" src="assets/jarir-1.webp" alt=""><button class="gallery-prev" id="prev-image" aria-label="Previous image">‹</button><button class="gallery-next" id="next-image" aria-label="Next image">›</button><div class="gallery-count" id="gallery-count"></div></div>
-      <div class="thumbs" id="thumbs" aria-label="Project gallery"></div>
-      <div class="case-links" id="case-links"></div>
-    </div>
-    <article class="case-copy"><div class="section-label" id="case-category"></div><h2 id="case-title"></h2><p class="case-subtitle" id="case-subtitle"></p><div id="case-metric"></div><div class="credits" id="case-credits"></div><div id="case-details"></div></article>
-  </div>
-  <div class="case-bottom"><button class="button outline compact" id="prev-case2">← Previous project</button><button class="button primary compact" id="next-case2">Next project →</button></div>
+ <div class="case-toolbar"><span class="case-count" id="case-count"></span><div class="dialog-controls"><button id="prev-case" aria-label="Previous project" title="Previous project">←</button><button id="next-case" aria-label="Next project" title="Next project">→</button><button id="close" aria-label="Close project" title="Close project">×</button></div></div>
+ <div class="case-main" id="case-main"><div class="case-media"><div class="gallery-frame"><img id="case-image" src="assets/jarir-1.webp" alt=""><button class="gallery-prev" id="prev-image" aria-label="Previous image">‹</button><button class="gallery-next" id="next-image" aria-label="Next image">›</button><div class="gallery-count" id="gallery-count"></div></div><div class="thumbs" id="thumbs" aria-label="Project gallery"></div><div class="case-links" id="case-links"></div></div><article class="case-copy"><div class="section-label" id="case-category"></div><h2 id="case-title"></h2><p class="case-subtitle" id="case-subtitle"></p><div id="case-metric"></div><div class="credits" id="case-credits"></div><div id="case-details"></div></article></div>
+ <div class="case-bottom"><button class="button outline compact" id="prev-case2">← Previous project</button><button class="button primary compact" id="next-case2">Next project →</button></div>
 </dialog>
-</body>
-</html>
+</body></html>

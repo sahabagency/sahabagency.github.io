@@ -12,21 +12,40 @@ const projects=[
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 const path=n=>"assets/"+n+".webp";
-let filter="All",current=0,galleryIndex=0,returnFocus=null,presenting=false;
-const dialog=$("case-dialog"), projectGrid=$("projects");
+const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+let filter="All",featured=0,current=0,galleryIndex=0,returnFocus=null,presenting=false;
+const dialog=$("case-dialog"),projectGrid=$("projects");
+const visibleProjects=()=>projects.map((p,i)=>({p,i})).filter(x=>filter==="All"||filter===x.p.category);
+function renderFeature(index,scrollToCard=false){
+ const p=projects[index];featured=index;const image=$("feature-image");image.src=path(p.cover);image.alt=p.name+" project still";image.style.objectFit=p.fit||"cover";
+ $("open-featured").setAttribute("aria-label","Open "+p.name+" case study");
+ $("feature-category").textContent=p.category;$("feature-title").textContent=p.name;$("feature-subtitle").textContent=p.subtitle;
+ $("feature-metric").textContent=p.metric?p.metric.join(" · "):"";
+ const visible=visibleProjects(),pos=visible.findIndex(x=>x.i===index);
+ $("feature-count").textContent=String(pos+1).padStart(2,"0")+" / "+String(visible.length).padStart(2,"0");
+ $("feature-prev").disabled=visible.length<2;$("feature-next").disabled=visible.length<2;
+ [...projectGrid.children].forEach(b=>{const active=b.dataset.project===p.id;b.setAttribute("aria-pressed",String(active));
+ if(active&&scrollToCard){const r=b.getBoundingClientRect(),c=projectGrid.getBoundingClientRect();if(r.left<c.left||r.right>c.right)projectGrid.scrollTo({left:Math.max(0,b.offsetLeft-projectGrid.firstElementChild.offsetLeft-15),behavior:reduced.matches?"instant":"smooth"})}});
+ if(!reduced.matches&&image.animate)image.animate([{opacity:.35,transform:"scale(1.025)"},{opacity:1,transform:"scale(1)"}],{duration:460,easing:"cubic-bezier(.2,.7,.2,1)"});
+}
 function renderProjects(){
-  projectGrid.replaceChildren();
-  projects.filter(p=>filter==="All"||filter===p.category).forEach(p=>{
-    const idx=projects.indexOf(p), b=el("button","project-card");b.type="button";b.dataset.project=p.id;b.setAttribute("aria-label","Explore "+p.name+" — "+p.category);
-    const media=el("div","project-media"), img=el("img");img.src=path(p.cover);img.alt=p.name+" project still";img.loading="lazy";img.decoding="async";if(p.fit)img.style.objectFit=p.fit;media.append(img,el("span","project-tag",p.category));if(p.metric)media.append(el("span","project-metric",p.metric.join(" · ")));
-    const caption=el("div","project-caption"), text=el("div");text.append(el("h3",null,p.name),el("p",null,p.subtitle));caption.append(text,el("span","project-arrow","↗"));b.append(media,caption);
-    b.addEventListener("click",()=>openProject(idx,false));projectGrid.append(b);
-  });
+ projectGrid.replaceChildren();
+ const visible=visibleProjects();
+ visible.forEach(({p,i})=>{
+   const b=el("button","project-card");b.type="button";b.dataset.project=p.id;b.setAttribute("aria-label","Select "+p.name+" — "+p.category);b.setAttribute("aria-pressed","false");
+   const media=el("div","project-media"),im=el("img");im.src=path(p.cover);im.alt="";im.loading="lazy";im.decoding="async";if(p.fit)im.style.objectFit=p.fit;
+   media.append(im);b.append(media,el("div","project-caption",p.name));b.addEventListener("click",()=>renderFeature(i));projectGrid.append(b);
+ });
+ if(visible.length)renderFeature(visible.some(x=>x.i===featured)?featured:visible[0].i);
 }
 function setFilter(value){filter=value;document.querySelectorAll(".filter").forEach(b=>{const active=b.dataset.filter===value;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))});renderProjects();}
 document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>setFilter(b.dataset.filter)));
-// Video production is a standalone case; expose its category as a distinct filter.
-const vid=el("button","filter","Video production");vid.dataset.filter="Video production";vid.setAttribute("aria-pressed","false");vid.addEventListener("click",()=>setFilter(vid.dataset.filter));document.querySelector(".filters").append(vid);
+function stepFeature(delta){const vis=visibleProjects(),pos=vis.findIndex(x=>x.i===featured);if(vis.length)renderFeature(vis[(pos+delta+vis.length)%vis.length].i,true)}
+$("feature-prev").addEventListener("click",()=>stepFeature(-1));$("feature-next").addEventListener("click",()=>stepFeature(1));$("open-featured").addEventListener("click",()=>openProject(featured,false));$("view-featured").addEventListener("click",()=>openProject(featured,false));
+projectGrid.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();stepFeature(e.key==="ArrowRight"?1:-1);const b=projectGrid.querySelector('[aria-pressed="true"]');b?.focus({preventScroll:true})}});
+let touchStart=null;
+$("feature").addEventListener("touchstart",e=>{touchStart=e.touches[0].clientX},{passive:true});
+$("feature").addEventListener("touchend",e=>{if(touchStart===null)return;const dx=e.changedTouches[0].clientX-touchStart;touchStart=null;if(Math.abs(dx)>65)stepFeature(dx<0?1:-1)},{passive:true});
 function renderGallery(){
  const p=projects[current], image=$("case-image");image.src=path(p.gallery[galleryIndex]);image.alt=p.name+" — project still "+(galleryIndex+1);
  $("gallery-count").textContent=(galleryIndex+1)+" / "+p.gallery.length;
@@ -60,7 +79,39 @@ $("prev-image").addEventListener("click",()=>showGallery(galleryIndex-1));$("nex
 ["next-case","next-case2"].forEach(id=>$(id).addEventListener("click",()=>{if(current<projects.length-1)setProject(current+1)}));
 ["present","present2"].forEach(id=>$(id).addEventListener("click",()=>openProject(0,true)));
 document.addEventListener("keydown",e=>{if(!dialog.open)return;if(e.key==="ArrowLeft"){e.preventDefault();if(presenting&&!e.shiftKey){if(current>0)setProject(current-1)}else showGallery(galleryIndex-1)}if(e.key==="ArrowRight"){e.preventDefault();if(presenting&&!e.shiftKey){if(current<projects.length-1)setProject(current+1)}else showGallery(galleryIndex+1)}});
-const menu=$("menu"),nav=$("nav");menu.addEventListener("click",()=>{const open=menu.getAttribute("aria-expanded")==="true";menu.setAttribute("aria-expanded",String(!open));nav.classList.toggle("open",!open)});nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{menu.setAttribute("aria-expanded","false");nav.classList.remove("open")}));
+// The opening lens uses original artwork; the ring, glass and optical motion are built locally.
+const optics=document.querySelector(".optics"),lens=$("lens-position");
+const lensProjects=[6,3,0,7,2,5,1,4];let lensIndex=0;
+function showLens(i){lensIndex=(i+lensProjects.length)%lensProjects.length;const p=projects[lensProjects[lensIndex]],im=$("lens-image");im.src=path(p.cover);im.alt=p.name+" campaign";$("lens-title").textContent=p.name;if(!reduced.matches&&im.animate)im.animate([{opacity:.18},{opacity:1}],{duration:420,easing:"ease-out"})}
+$("lens-prev").addEventListener("click",()=>showLens(lensIndex-1));$("lens-next").addEventListener("click",()=>showLens(lensIndex+1));
+function resetLens(){lens.style.removeProperty("--tilt-x");lens.style.removeProperty("--tilt-y")}
+optics.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse"||reduced.matches)return;const r=optics.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;lens.style.setProperty("--tilt-x",(4-y*16)+"deg");lens.style.setProperty("--tilt-y",(-10+x*22)+"deg")});
+optics.addEventListener("pointerleave",resetLens);
+// Scroll-driven story. The buttons also work without scroll or motion.
+const story=$("story"),storyImages=[...document.querySelectorAll(".story-image")],storyText=[...document.querySelectorAll(".story-text")],storyTabs=[...document.querySelectorAll(".story-tabs button")],storyBars=[...document.querySelectorAll(".story-progress span")];let stage=-1;
+function setStage(i){if(i===stage)return;stage=i;storyImages.forEach((im,j)=>im.classList.toggle("active",i===j));storyText.forEach((t,j)=>{t.classList.toggle("active",i===j);t.setAttribute("aria-hidden",String(i!==j))});storyTabs.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));storyBars.forEach((b,j)=>{b.classList.toggle("active",i===j);b.classList.toggle("complete",j<i)});$("story-number").textContent=String(i+1).padStart(2,"0")+" / 03";}
+setStage(0);
+function getStoryGeometry(){const r=story.getBoundingClientRect(),sticky=story.querySelector(".story-sticky"),top=Number.parseFloat(getComputedStyle(sticky).top)||0;return {r,top,travel:Math.max(1,r.height-sticky.offsetHeight)}}
+storyTabs.forEach((b,i)=>b.addEventListener("click",()=>{setStage(i);if(reduced.matches)return;const {r,top,travel}=getStoryGeometry();window.scrollTo({top:window.scrollY+r.top-top+travel*((i+.42)/3),behavior:"smooth"})}));
+let scheduled=false;function updateScroll(){scheduled=false;const max=document.documentElement.scrollHeight-innerHeight,progress=max>0?scrollY/max:0;document.documentElement.style.setProperty("--progress",Math.max(0,Math.min(1,progress)));if(!reduced.matches){const {r,top,travel}=getStoryGeometry(),p=Math.max(0,Math.min(.999,(top-r.top)/travel));if(r.top<=top+8&&r.bottom>top)setStage(Math.min(2,Math.floor(p*3)));}}
+function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(updateScroll)}}
+window.addEventListener("scroll",schedule,{passive:true});window.addEventListener("resize",schedule,{passive:true});reduced.addEventListener?.("change",schedule);
+// Service image follows the open native accordion.
+const services=[["restore-1","Creative concept project"],["event-5","Video production on location"],["imaa-1","Photographic campaign"],["jarir-1","Cinematography project"]];
+const serviceDetails=[...document.querySelectorAll(".service-list details")];
+serviceDetails.forEach((detail,i)=>detail.addEventListener("toggle",()=>{if(!detail.open)return;serviceDetails.forEach(other=>{if(other!==detail&&other.open)other.open=false});const [n,alt]=services[i];$("service-image").src=path(n);$("service-image").alt=alt;if(!reduced.matches&&$("service-image").animate)$("service-image").animate([{opacity:.25},{opacity:1}],{duration:400})}));
+// Full-screen menu with focus and Escape support.
+const menu=$("menu"),nav=$("nav"),navClose=$("nav-close");
+function openMenu(){if(dialog.open)return;nav.showModal();document.body.style.overflow="hidden";menu.setAttribute("aria-expanded","true");$("menu-label").textContent="Close";navClose.focus()}
+function closeMenu(){if(nav.open)nav.close()}
+menu.addEventListener("click",()=>nav.open?closeMenu():openMenu());navClose.addEventListener("click",closeMenu);
+nav.addEventListener("close",()=>{document.body.style.overflow="";menu.setAttribute("aria-expanded","false");$("menu-label").textContent="Menu";menu.focus({preventScroll:true})});
+nav.addEventListener("cancel",e=>{e.preventDefault();closeMenu()});
+const navPreviews=["restore-1","jarir-1","barns-3","imaa-1","event-5","raqam-5"];
+nav.querySelectorAll("nav a").forEach((a,i)=>{const show=()=>{$("nav-image").src=path(navPreviews[i]);if(!reduced.matches&&$("nav-image").animate)$("nav-image").animate([{opacity:.25},{opacity:.72}],{duration:380})};a.addEventListener("mouseenter",show);a.addEventListener("focus",show);a.addEventListener("click",()=>{closeMenu();document.body.style.overflow=""})});
 renderProjects();
-function deepLink(){const id=location.hash.startsWith("#project=")?location.hash.slice(9):"";const i=projects.findIndex(p=>p.id===id);if(i>=0){document.getElementById("work").scrollIntoView({behavior:"instant"});openProject(i,false)}}
+function deepLink(){const id=location.hash.startsWith("#project=")?location.hash.slice(9):"";const i=projects.findIndex(p=>p.id===id);if(i>=0){$("work").scrollIntoView({behavior:"instant"});openProject(i,false)}}
 window.addEventListener("hashchange",deepLink);deepLink();
+document.documentElement.classList.add("motion-ready");
+if(!reduced.matches&&"IntersectionObserver" in window){const io=new IntersectionObserver(entries=>entries.forEach(x=>{if(x.isIntersecting){x.target.classList.add("visible");io.unobserve(x.target)}}),{threshold:.12});document.querySelectorAll(".reveal").forEach(x=>io.observe(x))}else document.querySelectorAll(".reveal").forEach(x=>x.classList.add("visible"));
+schedule();

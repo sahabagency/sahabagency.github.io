@@ -1,14 +1,17 @@
-# HYBRID Studio — Interactive company profile
+# HYBRID Studio — Motion edition
 
-A self-contained, responsive portfolio microsite adapted from the supplied 27-slide HYBRID company profile. It retains the original studio identity, project facts, credits, links and selected source images. Images are local optimized WebP files; the source videos remain linked to their original hosts rather than being copied.
+An interactive, responsive company profile based on the supplied HYBRID Studio presentation. Version 2 redesigns the browsing experience around a custom interactive optical lens, a three-stage scroll-driven narrative, portfolio carousel with category filters, case study gallery and presentation mode. The underlying work, credits, original imagery and links are retained.
 
 ## Run
-Open `index.html` directly or serve the folder with any static web host. No build step or dependencies are required.
+Open `index.html` or serve this directory on a static web host. No build step or third-party runtime dependency is required.
 
 ## Interaction
-Filter eight projects by category, open case studies, browse original stills, copy direct case links, and use presentation mode to step through all work. Left/right arrow keys navigate the gallery in case mode or projects in presentation mode; Shift + left/right browses images in presentation mode. Esc closes the case.
-
-The Barn’s case is retained and clearly identified as such in the source profile. Linked Google Drive videos may still require their original access permissions. Reported view counts reflect the source deck, not live analytics.
+- Lens controls and pointer-responsive optical composition.
+- Scroll-linked creative, production and post-production chapters; manual stage controls.
+- Category-filtered portfolio carousel, original stills, case credits and direct links.
+- Presentation mode; keyboard arrows and Escape in project dialogs.
+- Reduced-motion preference supported. Original videos remain links to their hosts and may require original access permissions.
+- View counts reflect the source presentation, not live metrics.
 
 ## Deployment
-Publish this directory as a self-contained path with its assets, CSS and JS. No global repository settings or other paths need changing.
+This folder is self-contained. Publish without altering other paths in the GitHub Pages repository.
